@@ -3,6 +3,9 @@ name: Boekenwinkel
 variables:
   token: ""
   klanttoken: ""
+  reservatieId: ""
+  annuleerId: ""
+  apiKey: dev-api-sleutel-boekenwinkel
 auth:
   - id: 47b2df99-dff0-43b5-83fa-334a2faaa065
     type: bearer

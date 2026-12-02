@@ -1,0 +1,10 @@
+$kind: http-request
+description: "Maakt telkens een nieuw klantaccount aan (unieke naam via $timestamp)."
+url: "http://localhost:8082/api/auth/registreer"
+method: POST
+body:
+  type: json
+  content: "{\"gebruikersnaam\":\"test{{$timestamp}}\",\"email\":\"test{{$timestamp}}@example.com\",\"voornaam\":\"Test\",\"achternaam\":\"Gebruiker\",\"wachtwoord\":\"test1234\"}"
+auth:
+  type: noauth
+order: 3000

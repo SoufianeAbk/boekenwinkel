@@ -1,0 +1,15 @@
+$kind: http-request
+description: "Klant. Maakt een tweede openstaande reservatie en bewaart het id in annuleerId."
+url: "http://localhost:8082/api/reservaties"
+method: POST
+body:
+  type: json
+  content: "{\"lijnen\":[{\"isbn\":\"9780141036144\",\"aantal\":1}]}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set("annuleerId", pm.response.json().id);
+      }
+    language: text/javascript
+order: 13000

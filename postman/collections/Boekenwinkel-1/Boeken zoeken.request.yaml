@@ -1,0 +1,9 @@
+$kind: http-request
+description: "Publiek. Zet de parameter zoek uit om alle boeken te zien."
+url: "http://localhost:8081/api/boeken?zoek=orwell"
+method: GET
+queryParams:
+  zoek: "orwell"
+auth:
+  type: noauth
+order: 4000

@@ -15,7 +15,7 @@ Applicatie voor een fictieve boekenwinkel, opgebouwd uit kleine services die via
 - [Projectstructuur](#projectstructuur)
 - [Opstarten](#opstarten)
 - [Demo-accounts](#demo-accounts)
-- [Admin-endpoints aanroepen (Postman)](#admin-endpoints-aanroepen-postman)
+- [Endpoints aanroepen (Postman)](#endpoints-aanroepen-postman)
 - [Testen](#testen)
 - [Configuratie](#configuratie)
 - [Probleemoplossing](#probleemoplossing)
@@ -232,6 +232,8 @@ De proxy staat in `vite.config.ts`. Voor een echte deployment heb je een reverse
 
 ```
 boekenwinkel/
+├── postman/
+│   └── collections/Boekenwinkel-1/   Postman-requests voor alle endpoints
 ├── catalogus-service/
 │   ├── pom.xml, mvnw, mvnw.cmd
 │   └── src/
@@ -328,49 +330,99 @@ De wachtwoorden staan in `gebruikers-service/src/main/resources/application.prop
 
 Je kan ook zelf een nieuw klantaccount registreren.
 
-## Admin-endpoints aanroepen (Postman)
+## Endpoints aanroepen (Postman)
 
-Niet alles wat een beheerder kan, zit in de frontend: een boek wijzigen kan bijvoorbeeld enkel via de API. De admin-endpoints zijn uitgeprobeerd met de desktop-app van Postman.
+De map `postman/collections/Boekenwinkel-1/` bevat de collectie *Boekenwinkel* met een request voor elk endpoint uit de [REST-API](#rest-api). Het zijn 21 requests voor 19 endpoints: inloggen (admin en klant) en een reservatie plaatsen komen elk twee keer voor. De collectie staat als YAML-bestanden (collectie-formaat 3.0) in de repository, zodat de desktop-app van Postman ze rechtstreeks kan lezen wanneer de workspace aan de projectmap gekoppeld is.
 
-### 1. Inloggen en het token gebruiken
+### 1. Voorbereiden
 
-Alle admin-endpoints vragen een JWT met rol `ADMIN` (zie [Rollen en beveiliging](#rollen-en-beveiliging)). Zonder token krijg je een 401, met het token van een klant een 403.
+1. Start de catalogus-service en de gebruikers-service (zie [Opstarten](#opstarten)). De frontend is niet nodig.
+2. Voer *Login admin* en *Login klant* uit. De accounts staan bij [Demo-accounts](#demo-accounts). Beide requests bewaren hun token automatisch. Een token is 8 uur geldig; krijg je een 401, log dan opnieuw in.
 
-1. Maak een request `POST http://localhost:8082/api/auth/login` met Body → raw → JSON:
+Draai je de hele collectie van boven naar beneden, dan gebeurt het inloggen vanzelf. Met de Postman CLI (bv. in de terminal binnen Postman) kan dat zo, vanuit de projectmap:
 
-   ```json
-   {"gebruikersnaam": "admin", "wachtwoord": "admin1234"}
-   ```
-
-2. Kopieer de waarde van `token` uit het antwoord.
-3. Kies in elk admin-request het tabblad **Authorization**, type **Bearer Token**, en plak het token. Hetzelfde token werkt voor beide services (ze delen hetzelfde geheim). Het is 8 uur geldig; krijg je een 401, log dan opnieuw in.
-
-Handiger: zet de requests in een collectie, plak dit in het tabblad **Scripts → Post-response** (in oudere versies **Tests**) van het login-request en stel op de collectie bij **Authorization** het type *Bearer Token* in met de waarde `{{token}}`. De andere requests erven die instelling, en het token wordt na elke login automatisch ververst. Zet het login-request zelf op *No Auth*: een ongeldig of verlopen token in de header wordt ook op `/api/auth/**` met een 401 geweigerd.
-
-```js
-pm.collectionVariables.set("token", pm.response.json().token);
+```bash
+postman collection run postman/collections/Boekenwinkel-1
 ```
 
-### 2. De requests
+### 2. Authenticatie
+
+| Requests | Instelling in Postman |
+|---|---|
+| Klant: reservaties, profiel, meldingen, review | geërfd van de collectie: *Bearer Token* `{{klanttoken}}` |
+| Admin: boeken toevoegen/wijzigen/leveren, reservaties bekijken/bevestigen | op het request zelf: *Bearer Token* `{{token}}` |
+| Publiek: inloggen, registreren, boeken zoeken en bekijken | *No Auth* (een verlopen token in de header geeft ook hier een 401) |
+| Intern: de twee *Intern -* requests | *No Auth*, met de header `X-API-KEY: {{apiKey}}` |
+
+### 3. Variabelen
+
+| Variabele | Gevuld door | Gebruikt door |
+|---|---|---|
+| `token` | *Login admin* | admin-requests |
+| `klanttoken` | *Login klant* | klant-requests |
+| `reservatieId` | *Reservatie plaatsen* | *Reservatie bevestigen* |
+| `annuleerId` | *Reservatie plaatsen om te annuleren* | *Reservatie annuleren* |
+| `apiKey` | vaste waarde in de collectie, gelijk aan `app.intern.api-key` | *Intern -* requests |
+
+### 4. De requests
+
+In de volgorde van de collectie. De kolom *Antwoord* is de status bij een geslaagde aanroep.
+
+**Inloggen en publieke endpoints**
 
 | Request | Methode | URL | Body (raw JSON) | Antwoord |
 |---|---|---|---|---|
-| Reservaties bekijken | GET | `http://localhost:8082/api/admin/reservaties?status=GERESERVEERD` | geen | 200 |
-| Reservatie bevestigen | POST | `http://localhost:8082/api/admin/reservaties/1/bevestigen` | `{"afhaalDatum":"2026-11-05"}` (optioneel) | 200 |
+| Login admin | POST | `http://localhost:8082/api/auth/login` | gebruikersnaam en wachtwoord van `admin` | 200 |
+| Login klant | POST | `http://localhost:8082/api/auth/login` | gebruikersnaam en wachtwoord van `klant` | 200 |
+| Registreren | POST | `http://localhost:8082/api/auth/registreer` | `{"gebruikersnaam":"test{{$timestamp}}","email":"test{{$timestamp}}@example.com","voornaam":"Test","achternaam":"Gebruiker","wachtwoord":"test1234"}` | 201 |
+| Boeken zoeken | GET | `http://localhost:8081/api/boeken?zoek=orwell` | geen | 200 |
+| Boek detail | GET | `http://localhost:8081/api/boeken/9780141036144` | geen | 200 |
+
+**Boeken beheren (admin)**
+
+| Request | Methode | URL | Body (raw JSON) | Antwoord |
+|---|---|---|---|---|
 | Boek toevoegen | POST | `http://localhost:8081/api/boeken` | `{"isbn":"9780140449136","titel":"Test","auteurs":["Iemand"],"omschrijving":"Een testboek","prijs":12.50,"stock":5}` | 201 |
 | Boek wijzigen | PUT | `http://localhost:8081/api/boeken/9780140449136` | `{"titel":"Nieuwe titel","auteurs":["Iemand"],"omschrijving":"Een testboek","prijs":14.00}` | 200 |
 | Levering registreren | POST | `http://localhost:8081/api/boeken/9780140449136/levering` | `{"aantal":10}` | 200 |
 
+**Reservaties (klant en admin)**
+
+| Request | Methode | URL | Body (raw JSON) | Antwoord |
+|---|---|---|---|---|
+| Reservatie plaatsen | POST | `http://localhost:8082/api/reservaties` | `{"lijnen":[{"isbn":"9780141036144","aantal":1}]}` | 201 |
+| Mijn reservaties | GET | `http://localhost:8082/api/reservaties` | geen | 200 |
+| Reservaties bekijken | GET | `http://localhost:8082/api/admin/reservaties?status=GERESERVEERD` | geen | 200 |
+| Reservatie bevestigen | POST | `http://localhost:8082/api/admin/reservaties/{{reservatieId}}/bevestigen` | `{"afhaalDatum":"{{afhaalDatum}}"}` | 200 |
+| Reservatie plaatsen om te annuleren | POST | `http://localhost:8082/api/reservaties` | `{"lijnen":[{"isbn":"9780141036144","aantal":1}]}` | 201 |
+| Reservatie annuleren | POST | `http://localhost:8082/api/reservaties/{{annuleerId}}/annuleren` | geen | 200 |
+
+**Profiel (klant)**
+
+| Request | Methode | URL | Body (raw JSON) | Antwoord |
+|---|---|---|---|---|
+| Profiel bekijken | GET | `http://localhost:8082/api/profiel` | geen | 200 |
+| Profiel wijzigen | PUT | `http://localhost:8082/api/profiel` | `{"voornaam":"Jana","achternaam":"Peeters","email":"klant@boekenwinkel.be"}` | 200 |
+| Meldingen bekijken | GET | `http://localhost:8082/api/profiel/meldingen` | geen | 200 |
+| Meldingen gelezen markeren | POST | `http://localhost:8082/api/profiel/meldingen/gelezen` | geen | 204 |
+| Review schrijven | POST | `http://localhost:8082/api/profiel/gekochte-boeken/9780141036144/review` | `{"score":5,"tekst":"Een aanrader."}` | 200 |
+
+**Interne endpoints (service naar service)**
+
+| Request | Methode | URL | Body (raw JSON) | Antwoord |
+|---|---|---|---|---|
+| Intern - Stock verminderen | POST | `http://localhost:8081/api/intern/stock/verminderen` | `{"lijnen":[{"isbn":"9780140449136","aantal":1}]}` | 200 |
+| Intern - Review plaatsen | POST | `http://localhost:8081/api/intern/boeken/9780140449136/reviews` | `{"gebruikerId":999,"gebruikersnaam":"postman","score":4,"tekst":"Testreview via de interne API."}` | 201 |
+
 Let op:
 
-- **Poorten.** Reservaties staan op 8082 (gebruikers-service), boeken op 8081 (catalogus-service). Beide services moeten draaien: een reservatie bevestigen roept de catalogus aan (anders 503).
-- **Body.** Bij requests met een body moet Body → raw → JSON gekozen zijn, zodat Postman `Content-Type: application/json` meestuurt. Een ander type (bv. Text) geeft een 415, ongeldige JSON een 400.
-- **Volgorde bij de boeken.** Boek wijzigen en levering registreren werken enkel op een bestaand ISBN. `9780140449136` zit niet in de startdata, dus voer eerst *Boek toevoegen* uit (of gebruik een bestaand ISBN, bv. `9780141036144`). Een tweede keer toevoegen geeft een 409. Boek wijzigen past enkel titel, auteurs, omschrijving en prijs aan; de stock verandert via leveringen.
-- **Reservatie bevestigen.** De `1` in de URL is het id van de reservatie. Die moet bestaan en de status `GERESERVEERD` hebben (anders 404 of 409). In een verse database zijn er nog geen reservaties; maak er eerst een als klant:
-  1. Log in als `klant` met wachtwoord `klant1234` (zelfde login-request, andere body) en gebruik dat token.
-  2. `POST http://localhost:8082/api/reservaties` met body `{"lijnen":[{"isbn":"9780141036144","aantal":1}]}`.
-  3. Het `id` uit het antwoord (of uit *Reservaties bekijken*, met het admin-token) is het id voor het bevestigen.
-- **Afhaaldatum.** Formaat `yyyy-MM-dd`, vandaag of later (een datum in het verleden geeft een 400). Zonder body of zonder datum wordt het morgen. Is de stock onvoldoende (409), dan blijft de reservatie openstaan.
+- **Poorten.** Boeken en de interne endpoints staan op 8081 (catalogus-service), de rest op 8082 (gebruikers-service). Een reservatie plaatsen of bevestigen en een review schrijven hebben beide services nodig (anders 503).
+- **Testboek.** `9780140449136` zit niet in de startdata. Voer eerst *Boek toevoegen* uit voor je het wijzigt, een levering registreert of de interne requests gebruikt. Een tweede keer toevoegen geeft een 409.
+- **Reservaties.** Bevestigen en annuleren werken enkel op een reservatie met status `GERESERVEERD` (anders 404 of 409). Voer dus eerst het bijbehorende request om te plaatsen uit. Elke bevestiging verlaagt de stock; is die onvoldoende, dan krijg je een 409.
+- **Afhaaldatum.** *Reservatie bevestigen* vult `afhaalDatum` met een script op de datum van morgen. Pas je dit aan, gebruik dan het formaat `yyyy-MM-dd`, vandaag of later (een datum in het verleden geeft een 400).
+- **Review.** *Review schrijven* geeft een 403 zolang de klant het boek niet gekocht heeft, dus zolang er geen reservatie met dat boek bevestigd is.
+- **Interne endpoints.** Die zijn bedoeld voor de gebruikers-service en slaan haar controles over. Ze wijzigen echt de stock en de reviews.
+- **Zoeken.** Zet bij *Boeken zoeken* de parameter `zoek` uit om alle boeken te zien.
 
 ## Testen
 

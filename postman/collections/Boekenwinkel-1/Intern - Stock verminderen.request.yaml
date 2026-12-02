@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Service naar service, met API-sleutel. Verlaagt echt de stock. Eerst Boek toevoegen uitvoeren."
+url: "http://localhost:8081/api/intern/stock/verminderen"
+method: POST
+headers:
+  X-API-KEY: "{{apiKey}}"
+body:
+  type: json
+  content: "{\"lijnen\":[{\"isbn\":\"9780140449136\",\"aantal\":1}]}"
+auth:
+  type: noauth
+order: 20000

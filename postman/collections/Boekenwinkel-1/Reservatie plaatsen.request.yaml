@@ -1,7 +1,15 @@
 $kind: http-request
-url: 'http://localhost:8082/api/reservaties'
+description: "Klant. Bewaart het id in reservatieId voor Reservatie bevestigen."
+url: "http://localhost:8082/api/reservaties"
 method: POST
 body:
   type: json
-  content: '{"lijnen": [{"isbn": "9789463360029", "aantal": 1}]}'
-order: 8000
+  content: "{\"lijnen\":[{\"isbn\":\"9780141036144\",\"aantal\":1}]}"
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          pm.collectionVariables.set("reservatieId", pm.response.json().id);
+      }
+    language: text/javascript
+order: 9000

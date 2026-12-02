@@ -1,0 +1,8 @@
+$kind: http-request
+description: "Klant. Past voornaam, achternaam en e-mailadres aan."
+url: "http://localhost:8082/api/profiel"
+method: PUT
+body:
+  type: json
+  content: "{\"voornaam\":\"Jana\",\"achternaam\":\"Peeters\",\"email\":\"klant@boekenwinkel.be\"}"
+order: 16000

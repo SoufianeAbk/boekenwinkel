@@ -1,0 +1,5 @@
+$kind: http-request
+description: "Klant. Antwoordt met 204 zonder body."
+url: "http://localhost:8082/api/profiel/meldingen/gelezen"
+method: POST
+order: 18000

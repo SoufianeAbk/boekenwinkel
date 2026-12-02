@@ -1,14 +1,15 @@
 $kind: http-request
-description: ""
-url: http://localhost:8082/api/auth/login
+description: "Eerst uitvoeren. Bewaart het admin-token in de variabele token."
+url: "http://localhost:8082/api/auth/login"
 method: POST
 body:
   type: json
-  content: '  {"gebruikersnaam": "admin", "wachtwoord": "admin1234"}'
+  content: "{\"gebruikersnaam\":\"admin\",\"wachtwoord\":\"admin1234\"}"
 auth:
   type: noauth
 scripts:
   - type: afterResponse
-    code: '  pm.collectionVariables.set("token", pm.response.json().token);'
+    code: |-
+      pm.collectionVariables.set("token", pm.response.json().token);
     language: text/javascript
 order: 1000

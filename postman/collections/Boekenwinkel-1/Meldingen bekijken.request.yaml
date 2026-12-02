@@ -1,0 +1,5 @@
+$kind: http-request
+description: "Klant. Eigen meldingen, nieuwste eerst."
+url: "http://localhost:8082/api/profiel/meldingen"
+method: GET
+order: 17000

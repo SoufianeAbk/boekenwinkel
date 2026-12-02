@@ -1,0 +1,5 @@
+$kind: http-request
+description: "Klant. Eerst Reservatie plaatsen om te annuleren uitvoeren."
+url: "http://localhost:8082/api/reservaties/{{annuleerId}}/annuleren"
+method: POST
+order: 14000

@@ -1,6 +1,11 @@
 $kind: http-request
-url: http://localhost:8082/api/admin/reservaties?status=GERESERVEERD
+description: "Admin. Status kan GERESERVEERD, BEVESTIGD of GEANNULEERD zijn."
+url: "http://localhost:8082/api/admin/reservaties?status=GERESERVEERD"
 method: GET
 queryParams:
-  status: GERESERVEERD
-order: 5000
+  status: "GERESERVEERD"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 11000

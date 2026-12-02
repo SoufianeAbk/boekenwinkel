@@ -1,0 +1,5 @@
+$kind: http-request
+description: "Klant. Eigen gegevens en gekochte boeken."
+url: "http://localhost:8082/api/profiel"
+method: GET
+order: 15000

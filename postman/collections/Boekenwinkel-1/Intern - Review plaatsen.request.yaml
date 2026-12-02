@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Service naar service, met API-sleutel. Eerst Boek toevoegen uitvoeren."
+url: "http://localhost:8081/api/intern/boeken/9780140449136/reviews"
+method: POST
+headers:
+  X-API-KEY: "{{apiKey}}"
+body:
+  type: json
+  content: "{\"gebruikerId\":999,\"gebruikersnaam\":\"postman\",\"score\":4,\"tekst\":\"Testreview via de interne API.\"}"
+auth:
+  type: noauth
+order: 21000

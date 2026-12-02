@@ -1,7 +1,20 @@
 $kind: http-request
-url: "   http://localhost:8082/api/admin/reservaties/1/bevestigen"
+description: "Admin. Eerst Reservatie plaatsen uitvoeren. De afhaaldatum is automatisch morgen."
+url: "http://localhost:8082/api/admin/reservaties/{{reservatieId}}/bevestigen"
 method: POST
 body:
   type: json
-  content: '{"afhaalDatum":"2026-11-05"}'
-order: 6000
+  content: "{\"afhaalDatum\":\"{{afhaalDatum}}\"}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+scripts:
+  - type: beforeRequest
+    code: |-
+      const morgen = new Date();
+      morgen.setDate(morgen.getDate() + 1);
+      const twee = n => String(n).padStart(2, "0");
+      pm.variables.set("afhaalDatum", morgen.getFullYear() + "-" + twee(morgen.getMonth() + 1) + "-" + twee(morgen.getDate()));
+    language: text/javascript
+order: 12000

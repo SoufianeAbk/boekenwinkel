@@ -1,0 +1,8 @@
+$kind: http-request
+description: "Klant. Kan enkel voor een gekocht boek, dus eerst een reservatie laten bevestigen (anders 403)."
+url: "http://localhost:8082/api/profiel/gekochte-boeken/9780141036144/review"
+method: POST
+body:
+  type: json
+  content: "{\"score\":5,\"tekst\":\"Een aanrader.\"}"
+order: 19000

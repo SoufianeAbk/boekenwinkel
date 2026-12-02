@@ -1,0 +1,7 @@
+$kind: http-request
+description: "Publiek. Eén boek met zijn reviews."
+url: "http://localhost:8081/api/boeken/9780141036144"
+method: GET
+auth:
+  type: noauth
+order: 5000
